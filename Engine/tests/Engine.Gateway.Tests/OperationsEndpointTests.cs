@@ -16,7 +16,7 @@ public class OperationsEndpointTests(WebApplicationFactory<Program> factory)
         var result = await client.GetFromJsonAsync<List<OperationDto>>("/operations");
 
         Assert.NotNull(result);
-        Assert.Equal(61, result!.Count);
+        Assert.Equal(81, result!.Count);
         Assert.Contains(result, o => o.Id == "matrix-to-graph" && o.DatasetType == "matrix");
     }
     [Fact]

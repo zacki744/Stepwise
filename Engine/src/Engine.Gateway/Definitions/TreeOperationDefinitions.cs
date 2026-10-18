@@ -66,6 +66,64 @@ internal static class TreeOperationDefinitions
             options => new TreeLowestCommonAncestorOperation(options["a"].GetInt32(), options["b"].GetInt32()));
 
         yield return Define.For<Tree>(
+            Op("tree-floor", "Floor", Query, "The largest value that is at most the given one. The value need not be in the tree.",
+                Req("value", OptionKinds.Int, "Value")),
+            """{"value":45}""",
+            options => new TreeBoundOperation(options["value"].GetInt32(), TreeBoundKind.Floor));
+
+        yield return Define.For<Tree>(
+            Op("tree-ceiling", "Ceiling", Query, "The smallest value that is at least the given one. The value need not be in the tree.",
+                Req("value", OptionKinds.Int, "Value")),
+            """{"value":45}""",
+            options => new TreeBoundOperation(options["value"].GetInt32(), TreeBoundKind.Ceiling));
+
+        yield return Define.For<Tree>(
+            Op("tree-predecessor", "Predecessor", Query, "The largest value strictly below the given one. The value need not be in the tree.",
+                Req("value", OptionKinds.Int, "Value")),
+            """{"value":45}""",
+            options => new TreeBoundOperation(options["value"].GetInt32(), TreeBoundKind.Predecessor));
+
+        yield return Define.For<Tree>(
+            Op("tree-successor", "Successor", Query, "The smallest value strictly above the given one. The value need not be in the tree.",
+                Req("value", OptionKinds.Int, "Value")),
+            """{"value":45}""",
+            options => new TreeBoundOperation(options["value"].GetInt32(), TreeBoundKind.Successor));
+
+        yield return Define.For<Tree>(
+            Op("tree-range-count", "Range count", Query, "How many values lie between low and high (both included).",
+                Req("low", OptionKinds.Int, "Low"), Req("high", OptionKinds.Int, "High")),
+            """{"low":25,"high":65}""",
+            options => new TreeRangeCountOperation(options["low"].GetInt32(), options["high"].GetInt32()));
+
+        yield return Define.For<Tree>(
+            Op("tree-range-list", "Range list", Query, "The values between low and high (both included), ascending.",
+                Req("low", OptionKinds.Int, "Low"), Req("high", OptionKinds.Int, "High")),
+            """{"low":25,"high":65}""",
+            options => new TreeRangeListOperation(options["low"].GetInt32(), options["high"].GetInt32()));
+
+        yield return Define.For<Tree>(
+            Op("tree-rank", "Rank", Query, "How many values are smaller than the given one.",
+                Req("value", OptionKinds.Int, "Value")),
+            """{"value":50}""",
+            options => new TreeRankOperation(options["value"].GetInt32()));
+
+        yield return Define.For<Tree>(
+            Op("tree-path", "Path to value", Query, "The route from the root to a value, and its depth.",
+                Req("value", OptionKinds.Int, "Value")),
+            """{"value":60}""",
+            options => new TreePathOperation(options["value"].GetInt32()));
+
+        yield return Define.For<Tree>(
+            Op("tree-is-balanced", "Is balanced", Query, "Whether every node's two subtrees differ in height by at most one."),
+            "{}",
+            _ => new TreeIsBalancedOperation());
+
+        yield return Define.For<Tree>(
+            Op("tree-diameter", "Diameter", Query, "The longest path between any two nodes, in edges."),
+            "{}",
+            _ => new TreeDiameterOperation());
+
+        yield return Define.For<Tree>(
             Op("generate-tree", "Random tree", Generate, "Replace the tree with seeded random values below the limit.",
                 Req("count", OptionKinds.Int, "Count"), Req("seed", OptionKinds.Seed, "Seed"),
                 Opt("maxValue", OptionKinds.Int, "Values below", 1_000_000)),

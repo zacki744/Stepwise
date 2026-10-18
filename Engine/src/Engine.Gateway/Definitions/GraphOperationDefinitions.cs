@@ -187,6 +187,59 @@ internal static class GraphOperationDefinitions
             _ => new SettleDebtsOperation());
 
         yield return Define.For<Graph>(
+            Op("bfs-levels", "BFS levels", Inspect, "Nodes grouped by how many hops they are from a start node.",
+                Req("start", OptionKinds.Node, "Start")),
+            """{"start":0}""",
+            options => new BfsLevelsOperation(options["start"].GetInt32()));
+
+        yield return Define.For<Graph>(
+            Op("dfs-times", "DFS times and edge types", Inspect, "Depth-first discovery and finish times for every node, with each edge classified as tree, back, forward or cross."),
+            "{}",
+            _ => new DfsTimesOperation());
+
+        yield return Define.For<Graph>(
+            Op("find-directed-cycle", "Find a directed cycle", Inspect, "Return one actual cycle, following edges as stored."),
+            "{}",
+            _ => new FindDirectedCycleOperation());
+
+        yield return Define.For<Graph>(
+            Op("kosaraju-scc", "Strongly connected components (Kosaraju)", Inspect, "The same groups as the Tarjan version, found with two passes over the graph and its reverse."),
+            "{}",
+            _ => new KosarajuComponentsOperation());
+
+        yield return Define.For<Graph>(
+            Op("graph-metrics", "Diameter, radius and center", Inspect, "Eccentricity of every node in hops: the diameter, the radius, the center and the periphery (connected graphs only)."),
+            "{}",
+            _ => new GraphMetricsOperation());
+
+        yield return Define.For<Graph>(
+            Op("triangle-count", "Triangles and clustering", Inspect, "Count triangles and the global clustering coefficient, ignoring direction and parallel edges."),
+            "{}",
+            _ => new TriangleCountOperation());
+
+        yield return Define.For<Graph>(
+            Op("k-core", "Core numbers (k-core)", Inspect, "The largest k for which each node stays after repeatedly removing nodes with fewer than k neighbours."),
+            "{}",
+            _ => new CoreDecompositionOperation());
+
+        yield return Define.For<Graph>(
+            Op("dijkstra-all", "Shortest distances to all nodes", Paths, "Dijkstra from one node to every other: distance and previous node for each.",
+                Req("start", OptionKinds.Node, "Start")),
+            """{"start":0}""",
+            options => new DijkstraAllOperation(options["start"].GetInt32()));
+
+        yield return Define.For<Graph>(
+            Op("longest-path-dag", "Longest path in a DAG", Paths, "The longest path by total weight in an acyclic graph (critical path)."),
+            "{}",
+            _ => new LongestPathDagOperation());
+
+        yield return Define.For<Graph>(
+            Op("prim", "Minimum spanning tree (Prim)", Paths, "Cheapest connections that link all nodes, grown outward from a start node; a forest if the graph is disconnected.",
+                Opt("start", OptionKinds.Node, "Start", 0)),
+            """{"start":0}""",
+            options => new PrimOperation(options.TryGetValue("start", out var start) ? start.GetInt32() : 0));
+
+        yield return Define.For<Graph>(
             Op("generate-random-graph", "Random graph", Generate, "Replace the graph with a seeded random one.",
                 Req("nodes", OptionKinds.Int, "Nodes"), Req("connections", OptionKinds.Int, "Connections"), Req("seed", OptionKinds.Seed, "Seed"),
                 Opt("directed", OptionKinds.Bool, "Directed", false), Opt("maxWeight", OptionKinds.Int, "Largest weight (1 = all weights 1)", 1)),
