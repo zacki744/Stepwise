@@ -26,6 +26,7 @@ public class OperationOutputTests
         [StepVisuals.HighlightPath] = ["path"],
         [StepVisuals.HighlightEdge] = ["from", "to"],
         [StepVisuals.HighlightCell] = ["column", "row"],
+        [StepVisuals.HighlightRange] = ["column", "height", "row", "width"],
         [StepVisuals.HighlightSlot] = ["slot"],
     };
 

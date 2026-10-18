@@ -91,10 +91,11 @@ public static class StepVisuals
     public const string HighlightPath = "highlightPath";
     public const string HighlightEdge = "highlightEdge";
     public const string HighlightCell = "highlightCell";
+    public const string HighlightRange = "highlightRange"; // a rectangle of cells
     public const string HighlightSlot = "highlightSlot";   // a position in a tree
 
     public static readonly IReadOnlyList<string> All =
-        [None, HighlightNode, HighlightNodes, HighlightPath, HighlightEdge, HighlightCell, HighlightSlot];
+        [None, HighlightNode, HighlightNodes, HighlightPath, HighlightEdge, HighlightCell, HighlightRange, HighlightSlot];
 
     public static VisualHint Nothing { get; } = new(None, new Dictionary<string, string>());
     private static string Wire(string field) => JsonNamingPolicy.CamelCase.ConvertName(field);
@@ -105,6 +106,11 @@ public static class StepVisuals
     public static VisualHint Slot(string field) => new(HighlightSlot, new Dictionary<string, string> { ["slot"] = Wire(field) });
     public static VisualHint Edge(string from, string to) =>
         new(HighlightEdge, new Dictionary<string, string> { ["from"] = Wire(from), ["to"] = Wire(to) });
+    public static VisualHint Rect(string row, string column, string height, string width) =>
+        new(HighlightRange, new Dictionary<string, string>
+        {
+            ["row"] = Wire(row), ["column"] = Wire(column), ["height"] = Wire(height), ["width"] = Wire(width)
+        });
     public static VisualHint Cell(string row, string column) =>
         new(HighlightCell, new Dictionary<string, string> { ["row"] = Wire(row), ["column"] = Wire(column) });
 }
