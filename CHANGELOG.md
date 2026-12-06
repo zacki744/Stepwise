@@ -4,6 +4,15 @@ Patch-note style. Newest first. Dataset types are only added in their own, expli
 
 ## Unreleased
 
+### Frontend
+- New SvelteKit UI built only from `GET /operations`: operation browser, option forms (node, row and column
+  options can be filled by clicking the picture), canvas renderers for matrix, graph and tree, and a step player
+  (play, pause, back, next, speed, scrubber; long traces show their summary).
+- Result panel (scalar, list, key/value, table, JSON fallback), run history with undo (rebuilds the session with
+  `rehydrateSession`), save/load of a session as a JSON file, and a side-by-side cost comparison of two runs.
+- Quality gates: `frontend` CI job (Prettier, ESLint, `svelte-check`, Vitest, build) and Playwright flows against a
+  mocked engine (`npm run test:e2e`). Removed the unused `canvas/maze.ts` and `canvas/debtSettlement.ts`.
+
 ### Protocol
 - `uploadChunk`: `createSession` and `rehydrateSession` can now be sent in pieces, so datasets up to the
   size limits (500,000 cells) can be uploaded and restored despite the 1 MiB per-frame cap. Limits:

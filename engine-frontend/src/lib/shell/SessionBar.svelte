@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { toSocketUrl } from '../config';
-	import { samplePayloads } from '../operations/initialPayloads';
 	import type { OperationDescriptor } from '../operations/descriptors';
-	import { connect, connectionStatus, disconnect, send, sessionId } from '../stores/connection';
+	import { connect, connectionStatus, disconnect, sessionId } from '../stores/connection';
 	import { serverBase } from '../stores/serverAddress';
 	import { sessionDataset } from '../stores/session';
+	import { newSession as startSession } from '../stores/workflow';
 	import { PopButton } from '../ui/index.js';
 
 	interface Props {
@@ -27,13 +27,7 @@
 	}
 
 	function newSession(): void {
-		if (!operation) return;
-		sessionDataset.set(operation.datasetType);
-		send({
-			type: 'createSession',
-			datasetType: operation.datasetType,
-			initialPayload: samplePayloads[operation.datasetType]
-		});
+		if (operation) startSession(operation.datasetType);
 	}
 </script>
 

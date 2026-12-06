@@ -1,16 +1,9 @@
 <script lang="ts">
 	import type { OperationDescriptor } from '../operations/descriptors';
-	import {
-		connectionStatus,
-		expectStateChange,
-		latestMessage,
-		send,
-		sessionId,
-		statusMessage
-	} from '../stores/connection';
+	import { connectionStatus, latestMessage, sessionId, statusMessage } from '../stores/connection';
 	import { pickHandler, pickTarget } from '../stores/picker';
-	import { beginRun } from '../stores/playback';
 	import { sessionDataset } from '../stores/session';
+	import { runOperation } from '../stores/workflow';
 	import { PopButton } from '../ui/index.js';
 	import OptionField from './OptionField.svelte';
 	import { buildOptions, initialValues, type RawValues } from './optionValues';
@@ -79,18 +72,7 @@
 			return;
 		}
 		errors = {};
-		statusMessage.set(null);
-		const requestId = crypto.randomUUID();
-		pendingRequest = requestId;
-		beginRun(requestId, operation.id);
-		if (operation.effect && operation.effect !== 'readOnly' && operation.effect !== 'producesValue')
-			expectStateChange(requestId);
-		send({
-			type: 'executeOperation',
-			requestId,
-			operationId: operation.id,
-			options: result.options
-		});
+		pendingRequest = runOperation(operation, result.options);
 	}
 
 	function reset(): void {

@@ -2,9 +2,11 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import HistoryPanel from '../lib/shell/HistoryPanel.svelte';
 	import MessageLog from '../lib/shell/MessageLog.svelte';
 	import OperationBrowser from '../lib/shell/OperationBrowser.svelte';
 	import OperationDetail from '../lib/shell/OperationDetail.svelte';
+	import ResultPanel from '../lib/shell/ResultPanel.svelte';
 	import SessionBar from '../lib/shell/SessionBar.svelte';
 	import Stage from '../lib/render/Stage.svelte';
 	import TopBar from '../lib/shell/TopBar.svelte';
@@ -112,6 +114,9 @@
 						</p>
 					</section>
 				{/if}
+
+				<ResultPanel />
+				<HistoryPanel />
 			</div>
 		</div>
 

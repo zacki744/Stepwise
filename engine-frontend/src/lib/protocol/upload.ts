@@ -11,7 +11,7 @@ export const DEFAULT_CHUNK_CHARS = 200_000;
  * Measured in UTF-8 bytes, the way the server measures it.
  */
 export function needsChunking(message: ClientMessage): boolean {
-  return new TextEncoder().encode(JSON.stringify(message)).length > MAX_FRAME_BYTES;
+	return new TextEncoder().encode(JSON.stringify(message)).length > MAX_FRAME_BYTES;
 }
 
 /**
@@ -20,29 +20,32 @@ export function needsChunking(message: ClientMessage): boolean {
  * text on its own. Send them in order over the same socket; the server replies once, after the last one,
  * exactly as it would for the unsplit message.
  */
-export function chunkMessage(message: ClientMessage, chunkChars = DEFAULT_CHUNK_CHARS): UploadChunkMessage[] {
-  if (message.type !== 'createSession' && message.type !== 'rehydrateSession') {
-    throw new Error('Only createSession and rehydrateSession messages can be uploaded in chunks');
-  }
+export function chunkMessage(
+	message: ClientMessage,
+	chunkChars = DEFAULT_CHUNK_CHARS
+): UploadChunkMessage[] {
+	if (message.type !== 'createSession' && message.type !== 'rehydrateSession') {
+		throw new Error('Only createSession and rehydrateSession messages can be uploaded in chunks');
+	}
 
-  const text = JSON.stringify(message);
-  const uploadId = crypto.randomUUID();
-  const pieces: string[] = [];
+	const text = JSON.stringify(message);
+	const uploadId = crypto.randomUUID();
+	const pieces: string[] = [];
 
-  for (let start = 0; start < text.length; ) {
-    let end = Math.min(start + chunkChars, text.length);
-    const last = text.charCodeAt(end - 1);
-    // Don't end a piece on the first half of a surrogate pair.
-    if (end < text.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
-    pieces.push(text.slice(start, end));
-    start = end;
-  }
+	for (let start = 0; start < text.length;) {
+		let end = Math.min(start + chunkChars, text.length);
+		const last = text.charCodeAt(end - 1);
+		// Don't end a piece on the first half of a surrogate pair.
+		if (end < text.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
+		pieces.push(text.slice(start, end));
+		start = end;
+	}
 
-  return pieces.map((data, index) => ({
-    type: 'uploadChunk',
-    uploadId,
-    index,
-    total: pieces.length,
-    data
-  }));
+	return pieces.map((data, index) => ({
+		type: 'uploadChunk',
+		uploadId,
+		index,
+		total: pieces.length,
+		data
+	}));
 }

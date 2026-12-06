@@ -1,56 +1,23 @@
-# sv
+# Stepwise frontend
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
-
-## Creating a project
-
-If you're seeing this, you've probably already done this step. Congrats!
+SvelteKit (Svelte 5, Tailwind v4, TypeScript). It knows nothing about individual operations: everything comes
+from `GET /operations` and the WebSocket protocol of the engine. Design notes: [docs/FRONTEND-STYLE.md](../docs/FRONTEND-STYLE.md).
 
 ```sh
-# create a new project
-npx sv create my-app
+npm install
+npm run dev          # http://localhost:5173, expects the engine at http://localhost:5053 (change it in the sidebar)
 ```
 
-To recreate this project with the same configuration:
+## Checks
 
 ```sh
-# recreate this project
-npx sv@1.0.1 create --template minimal --types ts --add prettier eslint tailwindcss="plugins:typography" --install npm engine-frontend
+npm run lint         # Prettier and ESLint
+npm run check        # svelte-check
+npm test             # Vitest: layouts, highlights, forms, history, results
+npm run test:e2e     # Playwright against the production build and a mocked engine (needs: npx playwright install chromium)
 ```
 
-## Adding features
+The end-to-end tests do not need the backend. `e2e/mockEngine.ts` answers `/operations` and the WebSocket messages,
+so a flow can be changed by editing the script of an operation. `E2E_SKIP_BUILD=1` reuses an existing build.
 
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+All of these run in the `frontend` job of `.github/workflows/ci.yml`.

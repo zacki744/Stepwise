@@ -1,6 +1,6 @@
 # Roadmap
 
-Standing rules: backend first and the frontend stays rough until the backend is complete; no new datatype until
+Standing rules: backend first, except that the frontend (phase 8) is now being built in parallel in small slices; no new datatype until
 Matrix, Graph and Tree have exhaustive operations (a new datatype is its own explicit patch); no pattern
 without a reason; every change is in [CHANGELOG.md](../CHANGELOG.md); tests first.
 
@@ -105,6 +105,11 @@ patch.
 
 Backend-planned, so the contract stays the priority: the UI knows nothing about individual operations.
 
+Status: done are 8a foundation, 8b shell and operation browser, 8c form builder, 8d canvas renderers with
+click-to-fill, 8e step player, 8f results, history, undo, save/load and compare, 8g quality gates (CI job,
+Playwright flows). Open: editing without JSON (below), and the descriptor-driven result renderers for
+graph-specific results (path highlights on the canvas).
+
 - **Operation browser**: groups by `category`, searchable, shows `description`. Choosing one opens a side panel.
 - **Form builder**: one input widget per option `kind`. `node`, `row` and `column` kinds can also be filled by
   clicking on the canvas. Defaults from `default`, validation from `required`/`choices`; the panel shows the
@@ -118,7 +123,8 @@ Backend-planned, so the contract stays the priority: the UI knows nothing about 
 - **Editing without JSON**: hover actions on nodes, drag to move, drop near a node to auto-connect, add/remove
   connections (uses the `directed` option), delete a node (`remove-graph-node` with the returned mapping), and a text
   import box for big pastes (text import already exists on the backend).
-- Quality gates for the frontend: `svelte-check`, ESLint, a CI job, and a handful of Playwright flows.
+- Quality gates for the frontend: `svelte-check`, ESLint, a CI job, and a handful of Playwright flows (done: `npm run lint`,
+  `npm run check`, `npm test`, `npm run test:e2e`, all in the `frontend` CI job).
 
 ## Phase 9: deployment
 
