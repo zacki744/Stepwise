@@ -6,9 +6,10 @@
 	interface Props {
 		matrix: MatrixSnapshot;
 		highlights?: Highlights;
+		trail?: Highlights;
 	}
 
-	let { matrix, highlights = noHighlights }: Props = $props();
+	let { matrix, highlights = noHighlights, trail = noHighlights }: Props = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
 	let boxWidth = $state(600);
@@ -82,6 +83,18 @@
 			ctx.stroke();
 		}
 
+		ctx.fillStyle = accent;
+		ctx.globalAlpha = 0.28;
+		for (const [row, column] of trail.cells) ctx.fillRect(column * cell, row * cell, cell, cell);
+		for (const range of trail.ranges)
+			ctx.fillRect(range.column * cell, range.row * cell, range.width * cell, range.height * cell);
+		ctx.globalAlpha = 0.45;
+		for (const [row, column] of highlights.cells)
+			ctx.fillRect(column * cell, row * cell, cell, cell);
+		for (const range of highlights.ranges)
+			ctx.fillRect(range.column * cell, range.row * cell, range.width * cell, range.height * cell);
+		ctx.globalAlpha = 1;
+
 		ctx.strokeStyle = accent;
 		ctx.lineWidth = 3;
 		for (const [row, column] of highlights.cells)
@@ -102,7 +115,7 @@
 
 	$effect(() => {
 		// redraw whenever the data, size, highlights, hover or theme change
-		void [matrix, cell, highlights, hover, $theme];
+		void [matrix, cell, highlights, trail, hover, $theme];
 		draw();
 	});
 

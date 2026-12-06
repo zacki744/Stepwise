@@ -36,3 +36,25 @@ export function litEdgeKeys(
 	for (let i = 0; i + 1 < path.length; i++) keys.add(pairKey(path[i], path[i + 1]));
 	return keys;
 }
+
+/**
+ * Pairs a step lights up that are not drawn as links, such as an edge that is being added or carved. They are drawn
+ * as ghost lines so the step is still visible. Only pairs between existing nodes count.
+ */
+export function missingPairs(
+	links: readonly Link[],
+	keys: ReadonlySet<string>,
+	nodeCount: number
+): [number, number][] {
+	const drawn = new Set(links.map((link) => pairKey(link.from, link.to)));
+	const missing: [number, number][] = [];
+	for (const key of keys) {
+		if (drawn.has(key)) continue;
+		const match = /^(\d+)-(\d+)$/.exec(key);
+		if (!match) continue;
+		const a = Number(match[1]);
+		const b = Number(match[2]);
+		if (a < nodeCount && b < nodeCount && a !== b) missing.push([a, b]);
+	}
+	return missing;
+}

@@ -1,15 +1,17 @@
 <script lang="ts">
 	import { pickHandler } from '../stores/picker';
 	import { layoutGraph } from './graphLayout';
-	import { buildLinks, litEdgeKeys, pairKey, type Link } from './graphLinks';
+	import { buildLinks, litEdgeKeys, missingPairs, pairKey, type Link } from './graphLinks';
 	import { noHighlights, type GraphSnapshot, type Highlights } from './snapshots';
 
 	interface Props {
 		graph: GraphSnapshot;
 		highlights?: Highlights;
+		/** What earlier steps touched, drawn lighter. */
+		trail?: Highlights;
 	}
 
-	let { graph, highlights = noHighlights }: Props = $props();
+	let { graph, highlights = noHighlights, trail = noHighlights }: Props = $props();
 
 	/** Beyond this the picture would be a hairball; the numbers are still in the log and the results. */
 	const MAX_DRAWN_NODES = 600;
@@ -32,7 +34,18 @@
 	const radius = $derived(graph.nodeCount <= 60 ? 14 : graph.nodeCount <= 200 ? 8 : 4);
 
 	const litNodes = $derived(litNodeSet(highlights.nodes, highlights.path));
+	const trailNodes = $derived(litNodeSet(trail.nodes, trail.path));
 	const litEdges = $derived(litEdgeKeys(highlights.edges, highlights.path));
+	const trailEdges = $derived(litEdgeKeys(trail.edges, trail.path));
+	const ghosts = $derived(
+		missingPairs(links, new Set([...trailEdges, ...litEdges]), graph.nodeCount).map(
+			([from, to]) => ({
+				from,
+				to,
+				now: litEdges.has(pairKey(from, to))
+			})
+		)
+	);
 
 	function isLit(link: Link): boolean {
 		return litEdges.has(pairKey(link.from, link.to));
@@ -93,12 +106,13 @@
 				{#each links as link (`${link.from}-${link.to}`)}
 					{@const line = trimmed(link)}
 					{@const lit = isLit(link)}
+					{@const seen = !lit && trailEdges.has(pairKey(link.from, link.to))}
 					<line
 						{...line}
-						stroke={lit ? 'var(--green-strong)' : 'var(--edge)'}
-						stroke-width={lit ? 4 : 1.5}
-						stroke-opacity={lit ? 1 : 0.55}
-						color={lit ? 'var(--green-strong)' : 'var(--edge)'}
+						stroke={lit || seen ? 'var(--green-strong)' : 'var(--edge)'}
+						stroke-width={lit ? 4 : seen ? 3 : 1.5}
+						stroke-opacity={lit ? 1 : seen ? 0.6 : 0.55}
+						color={lit || seen ? 'var(--green-strong)' : 'var(--edge)'}
 						marker-end={link.oneWay ? 'url(#arrow)' : undefined}
 					/>
 					{#if showWeights}
@@ -110,6 +124,19 @@
 							fill="var(--muted)">{link.weight}</text
 						>
 					{/if}
+				{/each}
+
+				{#each ghosts as ghost (`${ghost.from}-${ghost.to}`)}
+					<line
+						x1={points[ghost.from].x}
+						y1={points[ghost.from].y}
+						x2={points[ghost.to].x}
+						y2={points[ghost.to].y}
+						stroke="var(--green-strong)"
+						stroke-width={ghost.now ? 4 : 3}
+						stroke-opacity={ghost.now ? 1 : 0.6}
+						stroke-dasharray={ghost.now ? undefined : '5 4'}
+					/>
 				{/each}
 
 				{#each loops as node (node)}
@@ -136,7 +163,11 @@
 							cx={point.x}
 							cy={point.y}
 							r={radius}
-							fill={litNodes.has(node) ? 'var(--green-strong)' : 'var(--sheet)'}
+							fill={litNodes.has(node)
+								? 'var(--green-strong)'
+								: trailNodes.has(node)
+									? 'var(--green)'
+									: 'var(--sheet)'}
 							stroke="var(--ink)"
 							stroke-width={hovered === node ? 3 : 1.5}
 						/>

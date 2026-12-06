@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLinks, litEdgeKeys, pairKey } from './graphLinks';
+import { buildLinks, litEdgeKeys, missingPairs, pairKey } from './graphLinks';
 
 describe('buildLinks', () => {
 	it('merges both stored directions into one line', () => {
@@ -47,5 +47,20 @@ describe('litEdgeKeys', () => {
 	it('is empty for no highlights', () => {
 		expect(litEdgeKeys([], []).size).toBe(0);
 		expect(litEdgeKeys([], [7]).size).toBe(0);
+	});
+});
+
+describe('missingPairs', () => {
+	const links = buildLinks([
+		[0, 1, 1],
+		[1, 0, 1]
+	]);
+
+	it('returns lit pairs that have no drawn link', () => {
+		expect(missingPairs(links, new Set([pairKey(0, 1), pairKey(2, 3)]), 4)).toEqual([[2, 3]]);
+	});
+
+	it('ignores pairs outside the graph and self pairs', () => {
+		expect(missingPairs(links, new Set(['0-9', '2-2', '-1-2', 'x-y']), 4)).toEqual([]);
 	});
 });

@@ -5,9 +5,10 @@
 	interface Props {
 		tree: TreeSnapshot;
 		highlights?: Highlights;
+		trail?: Highlights;
 	}
 
-	let { tree, highlights = noHighlights }: Props = $props();
+	let { tree, highlights = noHighlights, trail = noHighlights }: Props = $props();
 
 	const MAX_DRAWN_NODES = 600;
 	const gapX = 46;
@@ -18,7 +19,12 @@
 	const tooBig = $derived(tree.nodes.length > MAX_DRAWN_NODES);
 	const layout = $derived(tooBig ? { nodes: [], columns: 0, levels: 0 } : layoutTree(tree));
 	const bySlot = $derived(new Map(layout.nodes.map((node) => [node.slot, node])));
-	const lit = $derived(new Set([...highlights.slots, ...highlights.nodes]));
+	const lit = $derived(slotSet(highlights));
+	const seen = $derived(slotSet(trail));
+
+	function slotSet(source: Highlights): ReadonlySet<number> {
+		return new Set([...source.slots, ...source.nodes]);
+	}
 
 	const width = $derived(Math.max(240, (layout.columns - 1) * gapX + 2 * margin));
 	const height = $derived(Math.max(120, (layout.levels - 1) * gapY + 2 * margin));
@@ -68,7 +74,11 @@
 						cx={x(node.column)}
 						cy={y(node.depth)}
 						r={radius}
-						fill={lit.has(node.slot) ? 'var(--green-strong)' : 'var(--sheet)'}
+						fill={lit.has(node.slot)
+							? 'var(--green-strong)'
+							: seen.has(node.slot)
+								? 'var(--green)'
+								: 'var(--sheet)'}
 						stroke="var(--ink)"
 						stroke-width="1.5"
 					/>

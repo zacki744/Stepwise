@@ -9,6 +9,7 @@
 		statusMessage
 	} from '../stores/connection';
 	import { pickHandler, pickTarget } from '../stores/picker';
+	import { beginRun } from '../stores/playback';
 	import { sessionDataset } from '../stores/session';
 	import { PopButton } from '../ui/index.js';
 	import OptionField from './OptionField.svelte';
@@ -81,6 +82,7 @@
 		statusMessage.set(null);
 		const requestId = crypto.randomUUID();
 		pendingRequest = requestId;
+		beginRun(requestId, operation.id);
 		if (operation.effect && operation.effect !== 'readOnly' && operation.effect !== 'producesValue')
 			expectStateChange(requestId);
 		send({

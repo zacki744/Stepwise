@@ -2,6 +2,7 @@ import { writable, type Writable } from 'svelte/store';
 import type { ClientMessage, ServerMessage } from '../protocol/messages';
 import { chunkMessage, needsChunking } from '../protocol/upload';
 import { dataset } from './dataset';
+import { handleRunMessage } from './playback';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
 
@@ -70,6 +71,7 @@ export function connect(url: string): void {
     if (message.type === 'state') {
         dataset.set(message.state);
     }
+    handleRunMessage(message);
     messageLog.update((log) => [...log, message]);
     latestMessage.set(message);
 
