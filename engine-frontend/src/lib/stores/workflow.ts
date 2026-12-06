@@ -11,24 +11,29 @@ import {
 } from '../history/log';
 import { samplePayloads } from '../operations/initialPayloads';
 import type { DatasetType, OperationDescriptor } from '../operations/descriptors';
+import type { ClientMessage } from '../protocol/messages';
 import { expectStateChange, send, sendLarge, statusMessage } from './connection';
-import { history, selectedEntry } from './history';
-import { beginRun, clearRun } from './playback';
+import type { Edit } from '../editing/tools';
+import { history, selectedEntry, stageSession } from './history';
+import { beginRun } from './playback';
 import { operationsState } from './operations';
-import { sessionDataset } from './session';
 
-function restart(record: SessionRecord): void {
-	history.set(record);
-	selectedEntry.set(null);
-	clearRun();
-	sessionDataset.set(record.datasetType);
+/** Asks the engine for a session; the history is replaced when it confirms. */
+function request(record: SessionRecord, message: ClientMessage): void {
+	stageSession(record);
+	sendLarge(message);
 }
 
-/** Starts a fresh session on the sample dataset of the given type. */
-export function newSession(datasetType: DatasetType): void {
-	const initialPayload = samplePayloads[datasetType];
-	restart(startRecord(datasetType, initialPayload));
-	send({ type: 'createSession', datasetType, initialPayload });
+/** Starts a fresh session, on the sample dataset unless a payload is given (see importPayload). */
+export function newSession(
+	datasetType: DatasetType,
+	initialPayload: unknown = samplePayloads[datasetType]
+): void {
+	request(startRecord(datasetType, initialPayload), {
+		type: 'createSession',
+		datasetType,
+		initialPayload
+	});
 }
 
 /** Sends an operation and records it in the history. Returns the request id. */
@@ -55,7 +60,7 @@ export function runOperation(
 }
 
 function rebuild(record: SessionRecord): void {
-	sendLarge({
+	request(record, {
 		type: 'rehydrateSession',
 		datasetType: record.datasetType,
 		initialPayload: record.initialPayload,
@@ -73,7 +78,6 @@ export function undo(): void {
 	if (!record || isBusy(record)) return;
 	const next = undoLast(record);
 	if (!next) return;
-	restart(next);
 	rebuild(next);
 }
 
@@ -103,7 +107,16 @@ export function loadSessionText(text: string): string | null {
 			status: 'done'
 		});
 	}
-	restart(record);
 	rebuild(record);
 	return null;
+}
+
+/** Runs an edit made by pointing at the picture. false when the engine does not list the operation. */
+export function runEdit(datasetType: DatasetType, edit: Edit): boolean {
+	const operation = get(operationsState).operations.find(
+		(o) => o.id === edit.operationId && o.datasetType === datasetType
+	);
+	if (!operation) return false;
+	runOperation(operation, edit.options);
+	return true;
 }

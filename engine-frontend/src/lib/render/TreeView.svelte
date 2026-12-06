@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickActive, routePick } from '../stores/picker';
 	import { layoutTree } from './treeLayout';
 	import { noHighlights, type Highlights, type TreeSnapshot } from './snapshots';
 
@@ -70,27 +71,34 @@
 					{/each}
 				{/each}
 				{#each layout.nodes as node (node.slot)}
-					<circle
-						cx={x(node.column)}
-						cy={y(node.depth)}
-						r={radius}
-						fill={lit.has(node.slot)
-							? 'var(--green-strong)'
-							: seen.has(node.slot)
-								? 'var(--green)'
-								: 'var(--sheet)'}
-						stroke="var(--ink)"
-						stroke-width="1.5"
-					/>
-					<text
-						x={x(node.column)}
-						y={y(node.depth)}
-						text-anchor="middle"
-						dominant-baseline="central"
-						font-size="11"
-						font-weight="700"
-						fill={lit.has(node.slot) ? '#1d1b18' : 'var(--ink)'}>{node.value}</text
+					<!-- svelte-ignore a11y_click_events_have_key_events -->
+					<!-- svelte-ignore a11y_no_static_element_interactions -->
+					<g
+						class={$pickActive ? 'cursor-crosshair' : ''}
+						onclick={() => routePick({ value: node.value })}
 					>
+						<circle
+							cx={x(node.column)}
+							cy={y(node.depth)}
+							r={radius}
+							fill={lit.has(node.slot)
+								? 'var(--green-strong)'
+								: seen.has(node.slot)
+									? 'var(--green)'
+									: 'var(--sheet)'}
+							stroke="var(--ink)"
+							stroke-width="1.5"
+						/>
+						<text
+							x={x(node.column)}
+							y={y(node.depth)}
+							text-anchor="middle"
+							dominant-baseline="central"
+							font-size="11"
+							font-weight="700"
+							fill={lit.has(node.slot) ? '#1d1b18' : 'var(--ink)'}>{node.value}</text
+						>
+					</g>
 				{/each}
 			</svg>
 		</div>

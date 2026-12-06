@@ -1,11 +1,12 @@
 import type { OperationDescriptor, OptionDescriptor } from '../operations/descriptors';
 import type { RawValues } from './optionValues';
 
-/** What a click on the picture can supply: a node, or a row and a column. */
+/** What a click on the picture can supply: a graph node, a row and a column, or the value of a tree node. */
 export interface Pick {
 	node?: number;
 	row?: number;
 	column?: number;
+	value?: number;
 }
 
 type PickKind = 'node' | 'row' | 'column';

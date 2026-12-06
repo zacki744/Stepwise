@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { theme } from '../stores/theme';
-	import { pickHandler } from '../stores/picker';
+	import { pickActive, routePick } from '../stores/picker';
 	import { noHighlights, type Highlights, type MatrixSnapshot } from './snapshots';
 
 	interface Props {
@@ -138,13 +138,13 @@
 		<canvas
 			bind:this={canvas}
 			style="width: {width}px; height: {height}px"
-			class="block {$pickHandler ? 'cursor-crosshair' : ''}"
+			class="block {$pickActive ? 'cursor-crosshair' : ''}"
 			aria-label="Matrix, {matrix.rows} rows by {matrix.columns} columns"
 			onmousemove={(event) => (hover = locate(event))}
 			onmouseleave={() => (hover = null)}
 			onclick={(event) => {
 				const at = locate(event);
-				if (at) $pickHandler?.({ row: at.row, column: at.column });
+				if (at) routePick({ row: at.row, column: at.column });
 			}}
 		></canvas>
 	</div>

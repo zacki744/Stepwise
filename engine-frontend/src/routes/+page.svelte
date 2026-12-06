@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import HistoryPanel from '../lib/shell/HistoryPanel.svelte';
+	import ImportPanel from '../lib/shell/ImportPanel.svelte';
 	import MessageLog from '../lib/shell/MessageLog.svelte';
 	import OperationBrowser from '../lib/shell/OperationBrowser.svelte';
 	import OperationDetail from '../lib/shell/OperationDetail.svelte';
@@ -95,6 +96,7 @@
 
 	<main class="flex min-w-0 flex-col gap-5 p-4 lg:p-8">
 		<SessionBar operation={selected} />
+		<ImportPanel suggested={selected?.datasetType ?? null} />
 
 		<div class="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
 			<div class="flex min-w-0 flex-col gap-5 xl:sticky xl:top-20 xl:order-2">

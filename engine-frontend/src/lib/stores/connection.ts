@@ -2,7 +2,7 @@ import { writable, type Writable } from 'svelte/store';
 import type { ClientMessage, ServerMessage } from '../protocol/messages';
 import { chunkMessage, needsChunking } from '../protocol/upload';
 import { dataset } from './dataset';
-import { recordMessage } from './history';
+import { confirmSession, discardSession, recordMessage } from './history';
 import { handleRunMessage } from './playback';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
@@ -54,12 +54,14 @@ export function connect(url: string): void {
 	socket.onmessage = (event: MessageEvent<string>) => {
 		const message = JSON.parse(event.data) as ServerMessage;
 		if (message.type === 'error') {
+			discardSession();
 			statusMessage.set({ kind: 'error', text: `${message.code}: ${message.message}` });
 		}
 		if (message.type === 'operationFailed') {
 			statusMessage.set({ kind: 'operation-failed', text: message.reason });
 		}
 		if (message.type === 'sessionReady') {
+			confirmSession();
 			sessionId.set(message.sessionId);
 			statusMessage.set(null);
 			requestState();

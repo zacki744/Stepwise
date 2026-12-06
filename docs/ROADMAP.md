@@ -107,8 +107,8 @@ Backend-planned, so the contract stays the priority: the UI knows nothing about 
 
 Status: done are 8a foundation, 8b shell and operation browser, 8c form builder, 8d canvas renderers with
 click-to-fill, 8e step player, 8f results, history, undo, save/load and compare, 8g quality gates (CI job,
-Playwright flows). Open: editing without JSON (below), and the descriptor-driven result renderers for
-graph-specific results (path highlights on the canvas).
+Playwright flows), 8h editing without JSON (text import, click tools). Open: dragging nodes and drop-to-connect, and
+result renderers that draw graph results (such as a path) on the canvas.
 
 - **Operation browser**: groups by `category`, searchable, shows `description`. Choosing one opens a side panel.
 - **Form builder**: one input widget per option `kind`. `node`, `row` and `column` kinds can also be filled by
@@ -120,7 +120,7 @@ graph-specific results (path highlights on the canvas).
   the summary and jumps to the final state.
 - **Workflow**: a visible step log, undo by replaying the log from the saved initial state, save/load, compare two
   algorithms on the same dataset (run both, show stats side by side using `stats`).
-- **Editing without JSON**: hover actions on nodes, drag to move, drop near a node to auto-connect, add/remove
+- **Editing without JSON** (text import and click tools are done; dragging and drop-to-connect are open): hover actions on nodes, drag to move, drop near a node to auto-connect, add/remove
   connections (uses the `directed` option), delete a node (`remove-graph-node` with the returned mapping), and a text
   import box for big pastes (text import already exists on the backend).
 - Quality gates for the frontend: `svelte-check`, ESLint, a CI job, and a handful of Playwright flows (done: `npm run lint`,

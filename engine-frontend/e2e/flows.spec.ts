@@ -62,6 +62,33 @@ const operations: MockOperation[] = [
 			}
 		}
 	},
+	{
+		id: 'add-connection',
+		label: 'Add connection',
+		effect: 'replacesState',
+		options: [
+			{ name: 'from', kind: 'node' },
+			{ name: 'to', kind: 'node' }
+		]
+	},
+	{ id: 'remove-connection', label: 'Remove connection', effect: 'replacesState' },
+	{ id: 'remove-graph-node', label: 'Remove node', effect: 'replacesState' },
+	{ id: 'add-node', label: 'Add nodes', effect: 'replacesState' },
+	{
+		id: 'set-cell',
+		datasetType: 'matrix',
+		label: 'Set cell',
+		effect: 'replacesState',
+		options: [{ name: 'row', kind: 'row' }]
+	},
+	{
+		id: 'insert-node',
+		datasetType: 'tree',
+		label: 'Insert node',
+		effect: 'replacesState',
+		options: [{ name: 'value', kind: 'int' }]
+	},
+	{ id: 'remove-node', datasetType: 'tree', label: 'Remove value', effect: 'replacesState' },
 	{ id: 'nested', label: 'Nested', effect: 'readOnly' },
 	{ id: 'broken', label: 'Broken', effect: 'readOnly' }
 ];
@@ -89,13 +116,13 @@ const scripts: Record<string, RunScript> = {
 	broken: { fail: 'Node 99 is out of range.' }
 };
 
-async function start(page: Page, operationId: string) {
+async function start(page: Page, operationId: string, datasetType = 'graph') {
 	const engine = await mockEngine(page, operations, scripts);
 	await page.goto(`/?op=${operationId}`);
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	await page.getByRole('button', { name: 'Connect' }).click();
-	await page.getByRole('button', { name: 'New graph session' }).click();
-	await expect(page.getByRole('img', { name: /^Graph/ })).toBeVisible();
+	await page.getByRole('button', { name: 'Connect', exact: true }).click();
+	await page.getByRole('button', { name: `New ${datasetType} session` }).click();
+	await expect(page.getByLabel(new RegExp(`^${datasetType}`, 'i')).first()).toBeVisible();
 	return engine;
 }
 
@@ -216,4 +243,104 @@ test('rejects a file that is not a session', async ({ page }) => {
 		buffer: Buffer.from('[1, 2]')
 	});
 	await expect(page.getByText('This is not a Stepwise session file.')).toBeVisible();
+});
+
+test('starts a session from pasted text', async ({ page }) => {
+	const engine = await start(page, 'walk');
+	await page.getByText('Import a dataset from text').click();
+	await page.getByLabel('Dataset text').fill('0 1 4\n1 2 2');
+	await page.getByRole('button', { name: 'Start session from text' }).click();
+	await expect
+		.poll(() =>
+			engine.sent.find((m) => m.type === 'createSession' && 'text' in (m.initialPayload as object))
+		)
+		.toMatchObject({
+			datasetType: 'graph',
+			initialPayload: { text: '0 1 4\n1 2 2', format: 'edgeList' }
+		});
+});
+
+test('keeps the old session when the engine refuses the text', async ({ page }) => {
+	await start(page, 'dijkstra');
+	await run(page);
+	await expect(page.getByRole('region', { name: 'History' }).getByRole('listitem')).toHaveCount(1);
+
+	await page.getByText('Import a dataset from text').click();
+	await page.getByLabel('Dataset text').fill('0 1\n1 BAD');
+	await page.getByRole('button', { name: 'Start session from text' }).click();
+	await expect(page.getByRole('alert').first()).toContainText('line 2: not a whole number');
+	await expect(page.getByRole('region', { name: 'History' }).getByRole('listitem')).toHaveCount(1);
+});
+
+test('connects two nodes by clicking them', async ({ page }) => {
+	const engine = await start(page, 'walk');
+	const node = (n: number) =>
+		page
+			.getByRole('img', { name: /^Graph/ })
+			.locator('g')
+			.filter({ hasText: new RegExp(`^${n}$`) });
+
+	await page
+		.getByRole('group', { name: 'Edit the dataset' })
+		.getByRole('button', { name: 'Connect', exact: true })
+		.click();
+	await page.getByLabel('Weight').fill('3');
+	await node(0).click();
+	await expect(page.getByRole('status')).toContainText('Node 0 picked');
+	await node(4).click();
+
+	await expect
+		.poll(() => engine.sent.find((m) => m.operationId === 'add-connection'))
+		.toMatchObject({ options: { from: 0, to: 4, weight: 3, directed: false } });
+	await expect(page.getByRole('region', { name: 'History' })).toContainText('Add connection');
+});
+
+test('removes a node by clicking it, and adds one with the button', async ({ page }) => {
+	const engine = await start(page, 'walk');
+	const edit = page.getByRole('group', { name: 'Edit the dataset' });
+	await edit.getByRole('button', { name: 'Add node' }).click();
+	await expect
+		.poll(() => engine.sent.find((m) => m.operationId === 'add-node'))
+		.toMatchObject({ options: { count: 1 } });
+
+	await edit.getByRole('button', { name: 'Remove node' }).click();
+	await page
+		.getByRole('img', { name: /^Graph/ })
+		.locator('g')
+		.filter({ hasText: /^3$/ })
+		.click();
+	await expect
+		.poll(() => engine.sent.find((m) => m.operationId === 'remove-graph-node'))
+		.toMatchObject({ options: { nodeIndex: 3 } });
+});
+
+test('paints a matrix cell', async ({ page }) => {
+	const engine = await start(page, 'set-cell', 'matrix');
+	const edit = page.getByRole('group', { name: 'Edit the dataset' });
+	await edit.getByRole('button', { name: 'Paint cells' }).click();
+	await edit.getByLabel('Value').fill('7');
+	await page.getByLabel(/^Matrix/).click({ position: { x: 5, y: 5 } });
+	await expect
+		.poll(() => engine.sent.find((m) => m.operationId === 'set-cell'))
+		.toMatchObject({ options: { row: 0, column: 0, value: 7 } });
+});
+
+test('inserts and removes tree values', async ({ page }) => {
+	const engine = await start(page, 'insert-node', 'tree');
+	const edit = page.getByRole('group', { name: 'Edit the dataset' });
+	await edit.getByLabel('Value to insert').fill('55');
+	await edit.getByRole('button', { name: 'Insert' }).click();
+	await expect
+		.poll(() => engine.sent.find((m) => m.operationId === 'insert-node'))
+		.toMatchObject({ options: { value: 55 } });
+
+	await edit.getByLabel('Value to insert').fill('abc');
+	await edit.getByRole('button', { name: 'Insert' }).click();
+	await expect(edit.getByRole('alert')).toContainText('whole number');
+
+	await edit.getByRole('button', { name: 'Remove value' }).click();
+	await page.getByRole('img', { name: /^Tree/ }).locator('g').filter({ hasText: /^30$/ }).click();
+	await expect
+		.poll(() => engine.sent.find((m) => m.operationId === 'remove-node'))
+		.toMatchObject({ options: { value: 30 } });
 });

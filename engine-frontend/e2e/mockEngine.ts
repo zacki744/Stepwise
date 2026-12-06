@@ -7,6 +7,8 @@ type Json = Record<string, unknown>;
 
 export interface MockOperation {
 	id: string;
+	/** Defaults to graph. */
+	datasetType?: 'matrix' | 'graph' | 'tree';
 	label: string;
 	effect: 'readOnly' | 'replacesState' | 'producesNewDataset' | 'producesValue';
 	options?: { name: string; kind: string }[];
@@ -42,10 +44,28 @@ export const GRAPH = {
 	]
 };
 
+export const MATRIX = { rows: 3, columns: 4, cells: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] };
+
+export const TREE = {
+	root: 0,
+	slotCount: 3,
+	nodes: [
+		[0, 50, 1, 2],
+		[1, 30, -1, -1],
+		[2, 70, -1, -1]
+	]
+};
+
+function snapshot(datasetType: string): Json {
+	if (datasetType === 'matrix') return { datasetType, payload: MATRIX };
+	if (datasetType === 'tree') return { datasetType, payload: TREE };
+	return { datasetType: 'graph', payload: GRAPH };
+}
+
 function descriptor(op: MockOperation): Json {
 	return {
 		id: op.id,
-		datasetType: 'graph',
+		datasetType: op.datasetType ?? 'graph',
 		label: op.label,
 		category: 'Test',
 		description: `The ${op.label} operation.`,
@@ -81,6 +101,7 @@ export async function mockEngine(
 	scripts: Record<string, RunScript>
 ): Promise<MockEngine> {
 	const sent: Json[] = [];
+	let datasetType = 'graph';
 
 	await page.route('http://localhost:5053/operations', (route) =>
 		route.fulfill({
@@ -99,14 +120,22 @@ export async function mockEngine(
 
 			switch (message.type) {
 				case 'createSession':
-				case 'rehydrateSession':
+				case 'rehydrateSession': {
+					// Pasted text containing BAD is refused, the way the engine refuses a malformed line.
+					const payload = message.initialPayload as { text?: string } | undefined;
+					if (payload?.text?.includes('BAD')) {
+						send({ type: 'error', code: 'invalid_payload', message: 'line 2: not a whole number' });
+						break;
+					}
+					datasetType = String(message.datasetType);
 					send({ type: 'sessionReady', sessionId: 's1' });
 					break;
+				}
 				case 'getState':
 					send({
 						type: 'state',
 						requestId: message.requestId,
-						state: { datasetType: 'graph', payload: GRAPH }
+						state: snapshot(datasetType)
 					});
 					break;
 				case 'executeOperation': {
@@ -140,9 +169,7 @@ export async function mockEngine(
 							workUnits: 1,
 							elapsedMs: 0.1
 						},
-						...(op?.effect === 'replacesState'
-							? { finalState: { datasetType: 'graph', payload: GRAPH } }
-							: {})
+						...(op?.effect === 'replacesState' ? { finalState: snapshot(datasetType) } : {})
 					});
 					break;
 				}

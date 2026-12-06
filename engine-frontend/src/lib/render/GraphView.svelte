@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { pickHandler } from '../stores/picker';
+	import { pickActive, routePick } from '../stores/picker';
 	import { layoutGraph } from './graphLayout';
 	import { buildLinks, litEdgeKeys, missingPairs, pairKey, type Link } from './graphLinks';
 	import { noHighlights, type GraphSnapshot, type Highlights } from './snapshots';
@@ -154,8 +154,8 @@
 					<!-- svelte-ignore a11y_click_events_have_key_events -->
 					<!-- svelte-ignore a11y_no_static_element_interactions -->
 					<g
-						class={$pickHandler ? 'cursor-crosshair' : ''}
-						onclick={() => $pickHandler?.({ node })}
+						class={$pickActive ? 'cursor-crosshair' : ''}
+						onclick={() => routePick({ node })}
 						onmouseenter={() => (hovered = node)}
 						onmouseleave={() => (hovered = null)}
 					>

@@ -2,6 +2,7 @@
 	import { playerView } from '../stores/playback';
 	import { pickTarget } from '../stores/picker';
 	import { Tag } from '../ui/index.js';
+	import EditBar from './EditBar.svelte';
 	import GraphView from './GraphView.svelte';
 	import MatrixView from './MatrixView.svelte';
 	import StepBar from './StepBar.svelte';
@@ -48,6 +49,10 @@
 		<p class="text-[12px] text-ink-2">
 			Click the picture to fill in <span class="font-semibold">{$pickTarget.label}</span>.
 		</p>
+	{/if}
+
+	{#if shown}
+		<EditBar datasetType={shown.datasetType} />
 	{/if}
 
 	<StepBar />
