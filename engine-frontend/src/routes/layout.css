@@ -1,2 +1,149 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
+
+/*
+ * Design tokens. Direction taken from designedtoscale.app (see docs/FRONTEND-STYLE.md): warm paper instead of
+ * white, ink instead of black, pastel fills with ink outlines, hard offset "pop" shadows, monospace throughout.
+ * Everything in the UI reads these variables, so the dark theme is a second set of values and nothing else.
+ */
+:root {
+	--paper: #f4ebe0;
+	--sheet: #f9f2e8;
+	--card: #f8f0e6;
+	--line: #ddd3c5;
+	--line-soft: #e6ddd0;
+	--ink: #1d1b18;
+	--ink-2: #34302b;
+	--muted: #6f6961;
+	--edge: #46413b;
+
+	--green: #cfe3b2;
+	--green-strong: #7fc278;
+	--sand: #f6e6c9;
+	--mint: #dff0de;
+	--violet: #e7ddf5;
+	--orange: #fcdcbd;
+	--rust: #d0683a;
+
+	--stage: #e9eef0;
+	--stage-grid: #d3dadd;
+
+	--shine: rgb(255 255 255 / 0.6);
+	--drop: var(--ink);
+}
+
+:root[data-theme='dark'] {
+	--paper: #1c1a17;
+	--sheet: #23201c;
+	--card: #282420;
+	--line: #3a352e;
+	--line-soft: #2f2b25;
+	--ink: #f1e9dd;
+	--ink-2: #d9cfc0;
+	--muted: #a39a8d;
+	--edge: #6b6359;
+
+	--green: #3d5a33;
+	--green-strong: #7fc278;
+	--sand: #4a3f2a;
+	--mint: #2f4a38;
+	--violet: #43395a;
+	--orange: #5c4128;
+	--rust: #e8834d;
+
+	--stage: #1a2326;
+	--stage-grid: #2a373b;
+
+	--shine: rgb(255 255 255 / 0.08);
+	--drop: #0b0a09;
+}
+
+@theme inline {
+	--color-paper: var(--paper);
+	--color-sheet: var(--sheet);
+	--color-card: var(--card);
+	--color-line: var(--line);
+	--color-line-soft: var(--line-soft);
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-muted: var(--muted);
+	--color-edge: var(--edge);
+	--color-green: var(--green);
+	--color-green-strong: var(--green-strong);
+	--color-sand: var(--sand);
+	--color-mint: var(--mint);
+	--color-violet: var(--violet);
+	--color-orange: var(--orange);
+	--color-rust: var(--rust);
+	--color-stage: var(--stage);
+	--color-stage-grid: var(--stage-grid);
+
+	--font-sans: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--radius-pop: 8px;
+	--radius-pill: 13px;
+	--radius-panel: 12px;
+}
+
+/* The hard offset shadow plus a 1px highlight on the top edge: the signature "pop" look. */
+@utility pop {
+	border: 0.8px solid var(--ink);
+	border-radius: var(--radius-pop);
+	box-shadow:
+		inset 0 1px 0 var(--shine),
+		1.5px 2.5px 0 var(--drop);
+	transition:
+		transform 80ms ease,
+		box-shadow 80ms ease,
+		background-color 120ms ease;
+}
+
+@utility pop-pressable {
+	&:hover:not(:disabled) {
+		transform: translate(-0.5px, -0.5px);
+		box-shadow:
+			inset 0 1px 0 var(--shine),
+			2.5px 3.5px 0 var(--drop);
+	}
+	&:active:not(:disabled) {
+		transform: translate(1.5px, 2.5px);
+		box-shadow: inset 0 1px 0 var(--shine);
+	}
+	&:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+		box-shadow: none;
+	}
+}
+
+@utility panel {
+	background-color: var(--sheet);
+	border: 0.8px solid var(--line);
+	border-radius: var(--radius-panel);
+	box-shadow:
+		inset 0 1px 0 var(--shine),
+		0 10px 22px -16px rgb(80 60 35 / 0.35);
+}
+
+@layer base {
+	html {
+		background-color: var(--paper);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		font-size: 13px;
+		-webkit-font-smoothing: antialiased;
+	}
+	body {
+		min-height: 100vh;
+	}
+	:focus-visible {
+		outline: 2px solid var(--green-strong);
+		outline-offset: 2px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		* {
+			transition: none !important;
+			animation: none !important;
+		}
+	}
+}
