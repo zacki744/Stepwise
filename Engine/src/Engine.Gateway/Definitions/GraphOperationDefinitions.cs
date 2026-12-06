@@ -240,6 +240,58 @@ internal static class GraphOperationDefinitions
             options => new PrimOperation(options.TryGetValue("start", out var start) ? start.GetInt32() : 0));
 
         yield return Define.For<Graph>(
+            Op("common-neighbors", "Common neighbours", Inspect, "Nodes next to both of two nodes, and how similar their neighbourhoods are (Jaccard).",
+                Req("a", OptionKinds.Node, "First node"), Req("b", OptionKinds.Node, "Second node")),
+            """{"a":0,"b":1}""",
+            options => new CommonNeighborsOperation(options["a"].GetInt32(), options["b"].GetInt32()));
+
+        yield return Define.For<Graph>(
+            Op("k-hop-neighborhood", "Neighbourhood within k hops", Inspect, "Every node within a number of edges of a start node, nearest first.",
+                Req("start", OptionKinds.Node, "Start"), Opt("hops", OptionKinds.Int, "Hops", 2)),
+            """{"start":0,"hops":2}""",
+            options => new KHopNeighborhoodOperation(
+                options["start"].GetInt32(), options.TryGetValue("hops", out var hops) ? hops.GetInt32() : 2));
+
+        yield return Define.For<Graph>(
+            Op("euler-check", "Eulerian circuit or path?", Inspect, "Whether every connection can be walked exactly once (and returning to the start), from the degrees and connectivity."),
+            "{}",
+            _ => new EulerCheckOperation());
+
+        yield return Define.For<Graph>(
+            Op("girth", "Shortest cycle (girth)", Inspect, "The length of the shortest cycle, ignoring direction, with one such cycle listed."),
+            "{}",
+            _ => new GirthOperation());
+
+        yield return Define.For<Graph>(
+            Op("pagerank", "PageRank", Inspect, "How much rank each node ends up with when rank flows along edges (power iteration).",
+                Opt("damping", OptionKinds.Number, "Damping", 0.85), Opt("iterations", OptionKinds.Int, "Most rounds", 50)),
+            """{"damping":0.85,"iterations":50}""",
+            options => new PageRankOperation(
+                options.TryGetValue("damping", out var damping) ? damping.GetDouble() : 0.85,
+                options.TryGetValue("iterations", out var rounds) ? rounds.GetInt32() : 50));
+
+        yield return Define.For<Graph>(
+            Op("transitive-closure", "Transitive closure", Reshape, "Replace the graph with one that has an edge from every node to every node it can reach."),
+            "{}",
+            _ => new TransitiveClosureOperation());
+
+        yield return Define.For<Graph>(
+            Op("condensation", "Condensation", Reshape, "Collapse each strongly connected component into one node; the result is always acyclic."),
+            "{}",
+            _ => new CondensationOperation());
+
+        yield return Define.For<Graph>(
+            Op("complement-graph", "Complement", Reshape, "Replace the graph with one that joins exactly the pairs of nodes that were not joined before."),
+            "{}",
+            _ => new ComplementGraphOperation());
+
+        yield return Define.For<Graph>(
+            Op("merge-nodes", "Merge nodes", Edit, "Merge one node into another, moving its connections across. Higher node numbers shift down by one.",
+                Req("keep", OptionKinds.Node, "Keep"), Req("remove", OptionKinds.Node, "Merge into the first")),
+            """{"keep":0,"remove":1}""",
+            options => new MergeNodesOperation(options["keep"].GetInt32(), options["remove"].GetInt32()));
+
+        yield return Define.For<Graph>(
             Op("generate-random-graph", "Random graph", Generate, "Replace the graph with a seeded random one.",
                 Req("nodes", OptionKinds.Int, "Nodes"), Req("connections", OptionKinds.Int, "Connections"), Req("seed", OptionKinds.Seed, "Seed"),
                 Opt("directed", OptionKinds.Bool, "Directed", false), Opt("maxWeight", OptionKinds.Int, "Largest weight (1 = all weights 1)", 1)),
