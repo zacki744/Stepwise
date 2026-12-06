@@ -8,9 +8,12 @@
 		option: OptionDescriptor;
 		value: RawValue;
 		error?: string;
+		/** The option the next click on the picture would fill. */
+		active?: boolean;
+		onactivate?: () => void;
 	}
 
-	let { option, value = $bindable(), error }: Props = $props();
+	let { option, value = $bindable(), error, active = false, onactivate }: Props = $props();
 
 	const id = $props.id();
 	const text = $derived(typeof value === 'string' ? value : '');
@@ -61,7 +64,9 @@
 		<div class="flex gap-2">
 			<input
 				id="{id}-input"
-				class="h-9 min-w-0 flex-1 pop bg-card px-3 text-[13px] {error ? 'border-rust!' : ''}"
+				class="h-9 min-w-0 flex-1 pop bg-card px-3 text-[13px] {error ? 'border-rust!' : ''} {active
+					? 'ring-2 ring-green-strong'
+					: ''}"
 				inputmode={option.kind === 'nodeList' ? 'text' : 'numeric'}
 				placeholder={option.default !== null && option.default !== undefined
 					? `default ${JSON.stringify(option.default)}`
@@ -70,6 +75,7 @@
 				aria-invalid={error ? 'true' : undefined}
 				aria-describedby={error ? `${id}-error` : undefined}
 				oninput={(event) => (value = event.currentTarget.value)}
+				onfocus={onactivate}
 			/>
 			{#if option.kind === 'seed'}
 				<PopButton onclick={() => (value = String(Math.floor(Math.random() * 1_000_000)))}

@@ -2,15 +2,19 @@
 	import type { OperationDescriptor } from '../operations/descriptors';
 	import {
 		connectionStatus,
+		expectStateChange,
 		latestMessage,
 		send,
 		sessionId,
 		statusMessage
 	} from '../stores/connection';
+	import { pickHandler, pickTarget } from '../stores/picker';
 	import { sessionDataset } from '../stores/session';
 	import { PopButton } from '../ui/index.js';
 	import OptionField from './OptionField.svelte';
 	import { buildOptions, initialValues, type RawValues } from './optionValues';
+	import { applyPick, pickableOptions, type Pick } from './pick';
+	import { onDestroy } from 'svelte';
 
 	interface Props {
 		operation: OperationDescriptor;
@@ -22,6 +26,32 @@
 	// svelte-ignore state_referenced_locally
 	let values = $state<RawValues>(initialValues(operation));
 	let errors = $state<Record<string, string>>({});
+
+	// Clicking the picture fills node, row and column options. `activeField` is the one the next click fills.
+	const pickables = $derived(pickableOptions(operation));
+	// svelte-ignore state_referenced_locally
+	let activeField = $state<string | null>(pickableOptions(operation)[0]?.name ?? null);
+
+	function pickFromPicture(pick: Pick): void {
+		const result = applyPick(operation, values, activeField, pick);
+		values = result.values;
+		activeField = result.active;
+	}
+
+	$effect(() => {
+		const field = pickables.find((option) => option.name === activeField);
+		pickTarget.set(field ? { label: field.label, kind: field.kind } : null);
+	});
+
+	$effect(() => {
+		if (pickables.length > 0) pickHandler.set(pickFromPicture);
+		else pickHandler.set(null);
+	});
+
+	onDestroy(() => {
+		pickHandler.set(null);
+		pickTarget.set(null);
+	});
 	let pendingRequest = $state<string | null>(null);
 
 	const hasSession = $derived(
@@ -51,6 +81,8 @@
 		statusMessage.set(null);
 		const requestId = crypto.randomUUID();
 		pendingRequest = requestId;
+		if (operation.effect && operation.effect !== 'readOnly' && operation.effect !== 'producesValue')
+			expectStateChange(requestId);
 		send({
 			type: 'executeOperation',
 			requestId,
@@ -73,7 +105,15 @@
 	{/if}
 
 	{#each operation.options as option (option.name)}
-		<OptionField {option} bind:value={values[option.name]} error={errors[option.name]} />
+		<OptionField
+			{option}
+			bind:value={values[option.name]}
+			error={errors[option.name]}
+			active={pickables.length > 0 && activeField === option.name}
+			onactivate={() => {
+				if (pickables.some((p) => p.name === option.name)) activeField = option.name;
+			}}
+		/>
 	{/each}
 
 	{#if operation.returns}

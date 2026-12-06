@@ -6,6 +6,7 @@
 	import OperationBrowser from '../lib/shell/OperationBrowser.svelte';
 	import OperationDetail from '../lib/shell/OperationDetail.svelte';
 	import SessionBar from '../lib/shell/SessionBar.svelte';
+	import Stage from '../lib/render/Stage.svelte';
 	import TopBar from '../lib/shell/TopBar.svelte';
 	import { loadOperations, operationsState } from '../lib/stores/operations';
 	import { serverBase } from '../lib/stores/serverAddress';
@@ -90,21 +91,29 @@
 		</div>
 	</aside>
 
-	<main class="flex max-w-4xl min-w-0 flex-col gap-5 p-4 lg:p-8">
+	<main class="flex min-w-0 flex-col gap-5 p-4 lg:p-8">
 		<SessionBar operation={selected} />
 
-		{#if selected}
-			<OperationDetail operation={selected} />
-		{:else}
-			<section class="flex flex-col gap-3 panel p-6">
-				<h1 class="text-2xl font-extrabold tracking-tight">Pick an operation</h1>
-				<p class="max-w-prose text-[13px] text-ink-2">
-					Everything here is built from what the engine says about itself: its operations, what each
-					one takes, what it returns and which steps it narrates. Choose one from the list to read
-					its description, then connect, start a session and run it.
-				</p>
-			</section>
-		{/if}
+		<div class="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+			<div class="flex min-w-0 flex-col gap-5 xl:sticky xl:top-20 xl:order-2">
+				<Stage />
+			</div>
+
+			<div class="flex min-w-0 flex-col gap-5 xl:order-1">
+				{#if selected}
+					<OperationDetail operation={selected} />
+				{:else}
+					<section class="flex flex-col gap-3 panel p-6">
+						<h1 class="text-2xl font-extrabold tracking-tight">Pick an operation</h1>
+						<p class="max-w-prose text-[13px] text-ink-2">
+							Everything here is built from what the engine says about itself: its operations, what
+							each one takes, what it returns and which steps it narrates. Choose one from the list
+							to read its description, then connect, start a session and run it.
+						</p>
+					</section>
+				{/if}
+			</div>
+		</div>
 
 		<MessageLog />
 	</main>

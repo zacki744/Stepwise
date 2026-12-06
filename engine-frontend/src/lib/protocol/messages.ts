@@ -1,3 +1,5 @@
+import type { DatasetSnapshot } from '../render/snapshots';
+
 // Mirrors Engine.Protocol/Messages.cs. Field names are camelCase to match
 // ProtocolJson.Options' CamelCase naming policy on the backend.
 
@@ -7,7 +9,8 @@ export type ClientMessage =
   | CreateSessionMessage
   | RehydrateSessionMessage
   | ExecuteOperationMessage
-  | UploadChunkMessage;
+  | UploadChunkMessage
+  | GetStateMessage;
 
 export interface CreateSessionMessage {
   type: 'createSession';
@@ -34,6 +37,12 @@ export interface ExecuteOperationMessage {
   options: Record<string, unknown>;
 }
 
+/** Asks for the session's current dataset. Answered with a `state` message (or operationFailed). */
+export interface GetStateMessage {
+  type: 'getState';
+  requestId: string;
+}
+
 /**
  * One piece of a createSession/rehydrateSession message that is too large for a single frame (the
  * server accepts at most 1 MiB per frame). See chunkMessage() in ./upload.ts.
@@ -53,6 +62,7 @@ export type ServerMessage =
   | StepEventMessage
   | OperationCompleteMessage
   | OperationFailedMessage
+  | StateMessage
   | ErrorMessage;
 
 export interface SessionReadyMessage {
@@ -67,15 +77,23 @@ export interface StepEventMessage {
   payload: unknown | null;
 }
 
-export interface DatasetSnapshot {
-  datasetType: string;
-  payload: unknown;
+export interface ExecutionStats {
+  steps: number;
+  workUnits: number;
+  elapsedMs: number;
+}
+
+export interface StateMessage {
+  type: 'state';
+  requestId: string;
+  state: DatasetSnapshot;
 }
 
 export interface OperationCompleteMessage {
   type: 'operationComplete';
   requestId: string;
   resultSummary: unknown | null;
+  stats?: ExecutionStats | null;
   // Present only when the trace was coalesced AND the operation committed a new dataset
   // AND the snapshot fit the size cap. Absent after a TraceCoalesced means "too large to send".
   finalState?: DatasetSnapshot | null;

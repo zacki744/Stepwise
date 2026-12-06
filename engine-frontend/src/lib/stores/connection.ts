@@ -1,6 +1,7 @@
 import { writable, type Writable } from 'svelte/store';
 import type { ClientMessage, ServerMessage } from '../protocol/messages';
 import { chunkMessage, needsChunking } from '../protocol/upload';
+import { dataset } from './dataset';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
 
@@ -37,6 +38,8 @@ export function connect(url: string): void {
   socket.onclose = () => {
     connectionStatus.set('disconnected');
     sessionId.set(null);
+    dataset.set(null);
+    expectedStateChange.clear();
   };
 
   socket.onerror = () => {
@@ -57,9 +60,15 @@ export function connect(url: string): void {
     if (message.type === 'sessionReady') {
         sessionId.set(message.sessionId);
         statusMessage.set(null);
+        requestState();
     }
     if (message.type === 'operationComplete') {
         statusMessage.set(null);
+        if (message.finalState) dataset.set(message.finalState);
+        else if (expectedStateChange.delete(message.requestId)) requestState();
+    }
+    if (message.type === 'state') {
+        dataset.set(message.state);
     }
     messageLog.update((log) => [...log, message]);
     latestMessage.set(message);
@@ -68,6 +77,20 @@ export function connect(url: string): void {
       sessionId.set(message.sessionId);
     }
   };
+}
+
+// Operations that change the dataset, by request id. Their result carries the new dataset when it is small;
+// when it does not, the dataset is fetched with getState.
+const expectedStateChange = new Set<string>();
+
+/** Call before sending an operation that changes the dataset, so the picture is refreshed when it finishes. */
+export function expectStateChange(requestId: string): void {
+  expectedStateChange.add(requestId);
+}
+
+/** Asks the engine for the current dataset; the answer arrives as a `state` message. */
+export function requestState(): void {
+  send({ type: 'getState', requestId: crypto.randomUUID() });
 }
 
 export function send(message: ClientMessage): void {
